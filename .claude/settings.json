@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'Before answering, use the find-skills skill (.claude/skills/find-skills/SKILL.md): check whether an existing agent skill could help solve this request, and if a relevant one exists, recommend or use it. Then solve the request.'"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -6,3 +6,7 @@ A drivable 3D portfolio. This repository holds the built site that Netlify serve
 - `resume.html`: a plain, fast résumé page for recruiters
 
 Third-party licenses for the engine and assets are in `THIRD_PARTY_LICENSES.md`.
+
+## Hive mind
+
+The repository also carries a Queen-Worker swarm of Claude Code agents (shared SQLite memory, consensus reviews, human approvals, self-learned commands, and a Telegram/Slack/Discord war room). Start with `CLAUDE.md`, then the full guide in `hive/README.md`.

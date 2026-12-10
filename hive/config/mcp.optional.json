@@ -1,0 +1,25 @@
+{
+  "$comment": "Extra MCP servers you can copy into .mcp.json and enabledMcpjsonServers when you need them. Secrets come from environment variables, never from this file.",
+  "mcpServers": {
+    "netlify": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@netlify/mcp"]
+    },
+    "playwright": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest", "--headless"]
+    },
+    "postgres": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-postgres", "${DATABASE_URL}"]
+    },
+    "claude-flow": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "claude-flow", "mcp", "start"]
+    }
+  }
+}

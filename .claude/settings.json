@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(node --no-warnings hive/src/cli.mjs:*)",
+      "Bash(npm test:*)",
+      "Bash(npm run test:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "mcp__hive-memory"
+    ],
+    "deny": [
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./hive/.env)",
+      "Read(./hive/.memory/**)"
+    ]
+  },
+  "enabledMcpjsonServers": ["hive-memory", "github"],
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node --no-warnings \"$CLAUDE_PROJECT_DIR/hive/src/cli.mjs\" context --hook", "timeout": 10 }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          { "type": "command", "command": "node --no-warnings \"$CLAUDE_PROJECT_DIR/hive/src/cli.mjs\" trace --hook", "timeout": 10 }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node --no-warnings \"$CLAUDE_PROJECT_DIR/hive/src/cli.mjs\" trace --hook", "timeout": 10 }
+        ]
+      }
+    ]
+  }
+}

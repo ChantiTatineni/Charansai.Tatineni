@@ -1,0 +1,61 @@
+# Wakes the Queen Coordinator every night in GitHub Actions.
+# Off until you set the repository variable HIVE_NIGHTLY_ENABLED=true and the
+# secret ANTHROPIC_API_KEY (Settings > Secrets and variables > Actions).
+name: hive-nightly
+
+on:
+  schedule:
+    - cron: "17 2 * * *"   # 02:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: hive-nightly
+  cancel-in-progress: false
+
+jobs:
+  maintenance:
+    if: vars.HIVE_NIGHTLY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # The memory database persists between runs through the Actions cache.
+      - uses: actions/cache@v4
+        with:
+          path: hive/.memory
+          key: hive-memory-${{ github.run_id }}
+          restore-keys: hive-memory-
+
+      - name: Hive self-test
+        working-directory: hive
+        run: npm test
+
+      - name: Backup and decay memory
+        run: |
+          node --no-warnings hive/src/cli.mjs backup
+          node --no-warnings hive/src/cli.mjs decay
+
+      - name: Queen nightly maintenance
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: "/nightly-maintenance"
+          claude_args: "--max-turns 40"
+
+      - name: Standup to chat
+        if: always()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          HIVE_NOTIFY_TELEGRAM_CHAT: ${{ vars.HIVE_NOTIFY_TELEGRAM_CHAT }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: node --no-warnings hive/src/cli.mjs standup | node --no-warnings hive/src/notify.mjs

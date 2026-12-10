@@ -1,0 +1,28 @@
+{
+  "$comment": "Hive-mind runtime settings. Environment variables override these values (see hive/README.md).",
+  "databasePath": "hive/.memory/hive.db",
+  "backupDir": "hive/.memory/backups",
+  "backupKeep": 14,
+  "memory": {
+    "defaultHalfLifeDays": 14,
+    "pruneThreshold": 0.05,
+    "contextPinnedLimit": 20,
+    "contextRecentLimit": 10
+  },
+  "consensus": {
+    "defaultVoters": 4,
+    "lenses": ["correctness", "security", "performance", "maintainability"]
+  },
+  "skills": {
+    "minSessions": 3,
+    "minLength": 3,
+    "maxLength": 6,
+    "draftDir": ".claude/skill-drafts"
+  },
+  "bridge": {
+    "model": "claude-opus-5-5",
+    "permissionMode": "default",
+    "approvalTimeoutMinutes": 30,
+    "maxReplyChars": 3500
+  }
+}

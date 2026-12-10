@@ -1,0 +1,27 @@
+{
+  "name": "hive-mind",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Queen-Worker agent swarm for Claude Code: shared SQLite memory, consensus voting, approvals, trace mining and a chat bridge.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "bin": {
+    "hive": "src/cli.mjs"
+  },
+  "scripts": {
+    "hive": "node --no-warnings src/cli.mjs",
+    "init": "node --no-warnings src/cli.mjs init",
+    "mcp": "node --no-warnings src/mcp-server.mjs",
+    "bridge": "node --no-warnings src/bridge/index.mjs",
+    "test": "node --no-warnings --test \"test/*.test.mjs\""
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.3.337"
+  },
+  "optionalDependencies": {
+    "@slack/bolt": "^4.0.0",
+    "discord.js": "^14.16.0"
+  }
+}

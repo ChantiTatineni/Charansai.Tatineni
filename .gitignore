@@ -1,0 +1,7 @@
+# Hive mind runtime state (memory database, backups, logs) and secrets
+hive/.memory/
+hive/.env
+hive/node_modules/
+.env
+.env.*
+!hive/.env.example

@@ -55,10 +55,13 @@ export function doctor() {
   add('Claude Flow 3.85.6', cfCache ? OK : WARN, cfCache ? 'cached for npx' : 'not downloaded yet (first MCP start will fetch it)', 'hive/scripts/claude-flow.sh version');
   add('Claude Flow state', existsSync(join(REPO_ROOT, '.claude-flow', 'hive-mind')) ? OK : WARN, '.claude-flow/hive-mind', 'hive/scripts/claude-flow.sh init');
 
-  const pluginDirs = [join(homedir(), '.claude', 'plugins')];
-  const hasHivemind = pluginDirs.some((d) => sh('bash', ['-c', `grep -rls '"hivemind"' "${d}" 2>/dev/null | head -1`]));
-  add('Hivemind plugin', hasHivemind ? OK : WARN, hasHivemind ? 'installed' : 'enabled in settings, not installed on this machine',
-    'in claude: /plugin marketplace add activeloopai/hivemind, /plugin install hivemind, /hivemind:login');
+  // Ask Claude Code itself: the marketplace listing can be downloaded without the plugin being installed.
+  let plugins = null;
+  try { plugins = JSON.parse(sh('claude', ['plugin', 'list', '--json']) || 'null'); } catch { plugins = null; }
+  const hm = Array.isArray(plugins) ? plugins.find((p) => /^hivemind@/.test(p.id)) : null;
+  add('Hivemind plugin', hm?.enabled ? OK : WARN,
+    hm ? `${hm.id} ${hm.version}${hm.enabled ? '' : ' (disabled)'}` : plugins ? 'not installed (only enabled in project settings)' : 'could not query claude plugin list',
+    'claude plugin marketplace add activeloopai/hivemind && claude plugin install hivemind@hivemind, then /hivemind:login inside claude');
 
   add('Bridge dependencies', existsSync(join(HIVE_DIR, 'node_modules', '@anthropic-ai', 'claude-agent-sdk')) ? OK : FAIL, '@anthropic-ai/claude-agent-sdk', 'cd hive && npm install');
   const bridge = env.HIVE_BRIDGE;

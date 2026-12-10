@@ -11,7 +11,7 @@ loadEnvFile();
 import { parseCron, matches, nextRun } from './cron.mjs';
 
 const logDir = repoPath('hive/.memory/logs');
-mkdirSync(logDir, { recursive: true });
+try { mkdirSync(logDir, { recursive: true }); } catch (err) { console.error(`cannot create ${logDir}: ${err.message}`); }
 
 const jobs = (loadConfig().schedule || []).map((j) => ({ ...j, cronParsed: parseCron(j.cron) }));
 const running = new Set();
@@ -21,14 +21,23 @@ function runJob(job) {
   if (running.has(job.name)) { log(`${job.name}: still running, skipped`); return; }
   running.add(job.name);
   const stamp = new Date().toISOString().slice(0, 10);
-  const out = createWriteStream(join(logDir, `scheduler-${job.name}-${stamp}.log`), { flags: 'a' });
+  const file = join(logDir, `scheduler-${job.name}-${stamp}.log`);
   log(`${job.name}: start`);
   const child = spawn('bash', [repoPath(job.run)], { cwd: REPO_ROOT, env: process.env });
-  child.stdout.pipe(out, { end: false });
-  child.stderr.pipe(out, { end: false });
+  // A log file that cannot be written must not take the scheduler down: fall back to stdout.
+  const out = createWriteStream(file, { flags: 'a' });
+  let toFile = true;
+  out.on('error', (err) => {
+    if (toFile) log(`${job.name}: cannot write ${file} (${err.code}); logging to stdout`);
+    toFile = false;
+  });
+  const sink = (chunk) => (toFile ? out.write(chunk) : process.stdout.write(`[${job.name}] ${chunk}`));
+  child.stdout.on('data', sink);
+  child.stderr.on('data', sink);
+  child.on('error', (err) => log(`${job.name}: failed to start: ${err.message}`));
   child.on('close', (code) => {
     running.delete(job.name);
-    out.end();
+    if (toFile) out.end();
     log(`${job.name}: exit ${code}`);
   });
 }

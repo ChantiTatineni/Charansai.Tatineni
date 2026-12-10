@@ -16,8 +16,11 @@ x-hive: &hive
   secrets: [extra_ca]
   image: hive-mind:latest
   env_file: ../.env
+  # Run as the owner of the checkout so files the hive writes stay yours (setup.sh sets these).
+  user: "${HIVE_UID:-1000}:${HIVE_GID:-1000}"
   environment:
     CLAUDE_PROJECT_DIR: /workspace
+    HOME: /home/node
   volumes:
     - ../..:/workspace
     - hive-node-modules:/workspace/hive/node_modules

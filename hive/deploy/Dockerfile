@@ -19,6 +19,8 @@ RUN --mount=type=secret,id=extra_ca,required=false \
 COPY hive/deploy/entrypoint.sh /usr/local/bin/hive-entrypoint
 RUN chmod +x /usr/local/bin/hive-entrypoint
 
+# Any uid (the checkout owner's, via compose "user:") can use this home.
+RUN chmod 1777 /home/node
 USER node
 ENV CLAUDE_PROJECT_DIR=/workspace NODE_ENV=production
 WORKDIR /workspace

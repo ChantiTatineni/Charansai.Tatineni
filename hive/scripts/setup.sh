@@ -78,6 +78,7 @@ if [ "$SERVICE" = 1 ]; then
 fi
 if [ "$DOCKER" = 1 ]; then
   step "Docker"
+  export HIVE_UID="$(id -u)" HIVE_GID="$(id -g)"
   PROFILE=(); [ -n "${HIVE_BRIDGE:-}" ] && [ -n "${HIVE_ALLOWED_USERS:-}" ] && PROFILE=(--profile bridge)
   docker compose -f hive/deploy/docker-compose.yml ${PROFILE[@]+"${PROFILE[@]}"} up -d --build
 fi

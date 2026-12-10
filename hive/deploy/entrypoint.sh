@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Container start: trust /workspace for Claude Code, create the memory database, then run the command.
 set -euo pipefail
+if [ -s /run/secrets/extra_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/extra_ca; fi
 node - <<'JS'
 const fs = require('fs'), path = require('path'), os = require('os');
 const file = path.join(os.homedir(), '.claude.json');

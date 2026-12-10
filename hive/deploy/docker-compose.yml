@@ -5,12 +5,15 @@
 #   docker compose -f hive/deploy/docker-compose.yml --profile bridge up -d --build    scheduler + bridge
 #
 # Credentials come from hive/.env: ANTHROPIC_API_KEY, or CLAUDE_CODE_OAUTH_TOKEN from `claude setup-token`.
+# Behind a TLS-inspecting proxy, set HIVE_EXTRA_CA_CERT=/path/to/ca.pem (shell or hive/.env when run via setup.sh).
 name: hive
 
 x-hive: &hive
   build:
     context: ../..
     dockerfile: hive/deploy/Dockerfile
+    secrets: [extra_ca]
+  secrets: [extra_ca]
   image: hive-mind:latest
   env_file: ../.env
   environment:
@@ -36,6 +39,10 @@ services:
     <<: *hive
     profiles: ["bridge"]
     command: ["node", "--no-warnings", "hive/src/bridge/index.mjs"]
+
+secrets:
+  extra_ca:
+    file: ${HIVE_EXTRA_CA_CERT:-./no-extra-ca.pem}
 
 volumes:
   hive-node-modules:

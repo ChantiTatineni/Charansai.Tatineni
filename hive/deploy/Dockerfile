@@ -3,13 +3,18 @@
 # The full bookworm image already has git, curl, bash and CA certificates: no apt step.
 FROM node:22-bookworm
 
+# Optional extra CA (build secret "extra_ca") for networks whose proxy inspects TLS.
 ARG CLAUDE_CODE_VERSION=latest
-RUN npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" && npm cache clean --force
+RUN --mount=type=secret,id=extra_ca,required=false \
+    if [ -s /run/secrets/extra_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/extra_ca; fi; \
+    npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" && npm cache clean --force
 
 # Linux-native dependencies live in the image; a named volume overlays them onto the mount.
 WORKDIR /workspace/hive
 COPY hive/package.json hive/package-lock.json ./
-RUN npm ci --no-audit --no-fund && chown -R node:node /workspace
+RUN --mount=type=secret,id=extra_ca,required=false \
+    if [ -s /run/secrets/extra_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/extra_ca; fi; \
+    npm ci --no-audit --no-fund && chown -R node:node /workspace
 
 COPY hive/deploy/entrypoint.sh /usr/local/bin/hive-entrypoint
 RUN chmod +x /usr/local/bin/hive-entrypoint

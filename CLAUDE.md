@@ -34,6 +34,8 @@ The Queen (`queen-coordinator`) plans and delegates; workers do one task each an
 | `/compile-skills` | Turn repeated workflows into new commands |
 | `/nightly-maintenance` | What the scheduled Queen runs overnight |
 
+Skill `hive-mind-advanced` covers using Claude Flow 3.85.6 (`claude-flow` MCP server, `hive/scripts/claude-flow.sh`) alongside the native hive; the native `hive-memory` stays the system of record. Check the whole deployment with `node --no-warnings hive/src/cli.mjs doctor`.
+
 ## Hard rules
 
 - **Human approval** (`approval_request`, then wait for `approved`) before: production deploys, DNS or hosting changes, force pushes, deleting data or branches, running migrations on shared databases, changing credentials, sending messages to people outside the hive.

@@ -3,7 +3,10 @@
     "hive-memory": {
       "type": "stdio",
       "command": "node",
-      "args": ["--no-warnings", "${CLAUDE_PROJECT_DIR:-.}/hive/src/mcp-server.mjs"]
+      "args": [
+        "--no-warnings",
+        "${CLAUDE_PROJECT_DIR:-.}/hive/src/mcp-server.mjs"
+      ]
     },
     "github": {
       "type": "http",
@@ -11,6 +14,16 @@
       "headers": {
         "Authorization": "Bearer ${GITHUB_PERSONAL_ACCESS_TOKEN:-}"
       }
+    },
+    "claude-flow": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "claude-flow@3.85.6",
+        "mcp",
+        "start"
+      ]
     }
   }
 }

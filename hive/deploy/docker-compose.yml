@@ -1,0 +1,42 @@
+# Always-on hive: the scheduler (nightly maintenance, weekly security audit, weekday
+# standups) and, with --profile bridge, the Telegram/Slack/Discord war room.
+#
+#   docker compose -f hive/deploy/docker-compose.yml up -d --build                     scheduler only
+#   docker compose -f hive/deploy/docker-compose.yml --profile bridge up -d --build    scheduler + bridge
+#
+# Credentials come from hive/.env: ANTHROPIC_API_KEY, or CLAUDE_CODE_OAUTH_TOKEN from `claude setup-token`.
+name: hive
+
+x-hive: &hive
+  build:
+    context: ../..
+    dockerfile: hive/deploy/Dockerfile
+  image: hive-mind:latest
+  env_file: ../.env
+  environment:
+    CLAUDE_PROJECT_DIR: /workspace
+  volumes:
+    - ../..:/workspace
+    - hive-node-modules:/workspace/hive/node_modules
+    - claude-home:/home/node
+  restart: unless-stopped
+  init: true
+
+services:
+  scheduler:
+    <<: *hive
+    command: ["node", "--no-warnings", "hive/src/scheduler.mjs"]
+    healthcheck:
+      test: ["CMD", "node", "--no-warnings", "hive/src/cli.mjs", "stats"]
+      interval: 2m
+      timeout: 20s
+      start_period: 30s
+
+  bridge:
+    <<: *hive
+    profiles: ["bridge"]
+    command: ["node", "--no-warnings", "hive/src/bridge/index.mjs"]
+
+volumes:
+  hive-node-modules:
+  claude-home:

@@ -1,0 +1,51 @@
+# Publishes ONLY the portfolio site to GitHub Pages, leaving out the hive-mind
+# tooling (.claude/, hive/, CLAUDE.md, .mcp.json, workflows).
+# One-time switch: repository Settings > Pages > Build and deployment > Source: "GitHub Actions".
+name: pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Collect site files
+        run: |
+          mkdir _site
+          rsync -a ./ _site/ \
+            --exclude '.git/' --exclude '.github/' --exclude '.claude/' --exclude '.claude-flow/' --exclude '.swarm/' \
+            --exclude 'hive/' --exclude 'CLAUDE.md' --exclude '.mcp.json' --exclude '.gitignore' \
+            --exclude '.dockerignore' --exclude 'netlify.toml' --exclude '_site/'
+          for p in hive .claude CLAUDE.md .mcp.json; do
+            if [ -e "_site/$p" ]; then echo "::error::$p leaked into the site"; exit 1; fi
+          done
+          test -f _site/index.html
+          du -sh _site
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

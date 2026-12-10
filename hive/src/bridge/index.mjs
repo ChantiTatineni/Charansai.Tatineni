@@ -6,7 +6,9 @@ import { openDb } from '../db.mjs';
 import { decide, listApprovals } from '../approvals.mjs';
 import { recall } from '../memory.mjs';
 import { standup } from '../report.mjs';
-import { loadConfig } from '../config.mjs';
+import { loadConfig, loadEnvFile } from '../config.mjs';
+
+loadEnvFile();
 import { redact } from '../redact.mjs';
 import { parseMessage, isAllowed, chunk, HELP_TEXT } from './router.mjs';
 import { makeRunner, knownAgents } from './runner.mjs';

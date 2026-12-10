@@ -28,6 +28,12 @@
   force = true
 
 [[redirects]]
+  from = "/.claude-flow/*"
+  to = "/"
+  status = 404
+  force = true
+
+[[redirects]]
   from = "/.mcp.json"
   to = "/"
   status = 404

@@ -5,3 +5,7 @@ hive/node_modules/
 .env
 .env.*
 !hive/.env.example
+# Claude Flow runtime state (contains bootstrap.secret)
+.claude-flow/
+.swarm/
+.hive-mind/

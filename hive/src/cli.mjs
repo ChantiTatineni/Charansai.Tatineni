@@ -12,6 +12,7 @@ import { recordHook, mineSequences, writeDrafts } from './traces.mjs';
 import { sessionContext, standup } from './report.mjs';
 import { parseArgs } from './args.mjs';
 import { loadConfig, repoPath, dbPath } from './config.mjs';
+import { doctor, formatDoctor } from './doctor.mjs';
 
 const HELP = `hive: shared brain for the Claude Code hive mind
 
@@ -47,6 +48,7 @@ Operations
   hive skills mine [--min-sessions 3] [--write] [--json]
   hive backup                                  snapshot the database
   hive stats
+  hive doctor [--json]                         check the whole deployment
   hive trace --hook                            record a Claude Code hook event from stdin
   hive context --hook                          SessionStart hook output`;
 
@@ -225,6 +227,14 @@ async function main(argv) {
         traces: q('SELECT COUNT(*) n FROM traces'), openProposals: q("SELECT COUNT(*) n FROM proposals WHERE status = 'open'"),
         pendingApprovals: q("SELECT COUNT(*) n FROM approvals WHERE status = 'pending'"),
       });
+    }
+
+    case 'doctor': {
+      const checks = doctor();
+      if (flags.json) return out(checks);
+      out(formatDoctor(checks));
+      if (checks.some((c) => c.status === 'fail')) process.exitCode = 1;
+      return;
     }
 
     case 'trace':

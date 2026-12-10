@@ -4,22 +4,28 @@
     "netlify": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@netlify/mcp"]
+      "args": [
+        "-y",
+        "@netlify/mcp"
+      ]
     },
     "playwright": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@playwright/mcp@latest", "--headless"]
+      "args": [
+        "-y",
+        "@playwright/mcp@latest",
+        "--headless"
+      ]
     },
     "postgres": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-postgres", "${DATABASE_URL}"]
-    },
-    "claude-flow": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "claude-flow", "mcp", "start"]
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-postgres",
+        "${DATABASE_URL}"
+      ]
     }
   }
 }

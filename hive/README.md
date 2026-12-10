@@ -36,40 +36,56 @@ flowchart TB
 | `.claude/settings.json` | Permissions, enabled MCP servers, memory and trace hooks |
 | `.mcp.json` | MCP servers: `hive-memory` (local) and `github` |
 | `hive/src/` | Runtime: memory, task board, consensus, approvals, traces, CLI, MCP server, chat bridge |
-| `hive/scripts/` | Setup, cron jobs, Claude Flow interop |
+| `hive/scripts/` | Setup, cron jobs, Claude Flow wrapper |
+| `hive/deploy/` | Dockerfile, docker-compose, systemd and launchd installers |
+| `.claude/skills/hive-mind-advanced/` | Coordination skill for the native hive and Claude Flow |
 | `hive/config/` | `hive.config.json` (tuning) and `mcp.optional.json` (more MCP servers) |
 | `.github/workflows/hive-nightly.yml` | Optional nightly run in GitHub Actions |
+| `.github/workflows/pages.yml` | Publishes only the site to GitHub Pages |
 | `hive/.memory/` | The database, backups and logs (git-ignored, created on first use) |
 
 ## 1. Setup
 
-Prerequisites: Node 22.5 or newer (the hive uses the built-in `node:sqlite`) and Claude Code (`npm install -g @anthropic-ai/claude-code`).
+Prerequisites: Node 22.5 or newer and git. `setup.sh` installs Claude Code if it is missing.
 
 ```bash
-git clone https://github.com/ChantiTatineni/Charansai.Tatineni.git
+git clone -b claude/lucid-babbage-xfzyjt https://github.com/ChantiTatineni/Charansai.Tatineni.git
 ```
 
 ```bash
 cd Charansai.Tatineni && ./hive/scripts/setup.sh
 ```
 
-`setup.sh` installs the bridge dependencies, creates the memory database, copies `hive/.env.example` to `hive/.env`, and runs the self-tests.
+`setup.sh` does the whole install and is safe to re-run:
 
-Start Claude Code in the repository. On first start it asks whether to trust the project's MCP servers; approve `hive-memory` (and `github` once you have set `GITHUB_PERSONAL_ACCESS_TOKEN`).
+1. Installs Claude Code (if missing) and the hive's dependencies.
+2. Creates the memory database and `hive/.env` (from `hive/.env.example`).
+3. Marks the folder trusted in `~/.claude.json` (backup in `~/.claude.json.bak-hive`) so project settings, hooks and MCP servers also apply to headless and scheduled runs. Skip with `--no-trust`.
+4. Downloads Claude Flow 3.85.6 and creates its hive-mind state (`.claude-flow/`, git-ignored). Skip with `--no-claude-flow`.
+5. Installs the Activeloop Hivemind plugin. Skip with `--no-hivemind`.
+6. Runs the self-tests and `hive doctor`.
+
+Add one of `--docker`, `--service` (systemd on Linux, launchd on macOS) or `--cron` to also start the always-on deployment (section 6).
+
+Check everything at any time:
+
+```bash
+node --no-warnings hive/src/cli.mjs doctor
+```
+
+Then start the Queen:
 
 ```bash
 claude --agent queen-coordinator
 ```
 
-Running the main thread as the Queen lets it dispatch the workers. Inside any normal `claude` session, `/hive <objective>` does the same.
+### Credentials (`hive/.env`)
 
-### Credentials
+- Claude: your `claude login` on this machine. For Docker or servers, `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` (create one with `claude setup-token`).
+- GitHub MCP: `GITHUB_PERSONAL_ACCESS_TOKEN`, a fine-grained token scoped to the repositories the hive works on.
+- Chat and reports: section 5.
 
-- Claude: `claude` uses your Claude login. The bridge and cron jobs use the same login on that machine, or `ANTHROPIC_API_KEY`.
-- GitHub MCP: a fine-grained personal access token in `GITHUB_PERSONAL_ACCESS_TOKEN`, scoped to the repositories the hive works on.
-- Chat: see section 5.
-
-Put secrets in `hive/.env` (git-ignored) or your shell; never in a committed file.
+`hive/.env` is git-ignored and agents are denied reading it.
 
 ## 2. Shared memory
 
@@ -178,35 +194,69 @@ Configure `hive/.env`:
 cd hive && npm run bridge
 ```
 
-Keep it running with a service manager (systemd, launchd, pm2) on a machine that has the repository checked out.
+To keep it running, use `setup.sh --docker` or `--service` (section 6). The bridge reads `hive/.env` itself.
 
-## 6. Scheduled work
+## 6. Always-on deployment
 
-Local cron (uses this machine's Claude login; unattended runs use `--permission-mode dontAsk` with a narrow tool allowlist from `hive/scripts/lib.sh`):
+The scheduler (`hive/src/scheduler.mjs`) runs the jobs in `hive/config/hive.config.json` at their cron times, in the `TZ` time zone (set `TZ` in `hive/.env`):
+
+| Default schedule | Job |
+|---|---|
+| `17 2 * * *` | `nightly.sh`: backup, decay, Queen runs `/nightly-maintenance`, standup to chat |
+| `23 3 * * 1` | `weekly-security.sh`: full security audit, summary to chat |
+| `41 8 * * 1-5` | `morning-standup.sh`: standup to chat (no model call) |
+
+Unattended runs use `--permission-mode dontAsk` with a narrow tool allowlist (`hive/scripts/lib.sh`): anything else is refused, never silently allowed. Run one job now with `node --no-warnings hive/src/scheduler.mjs --run morning-standup`. Logs go to `hive/.memory/logs/`.
+
+Pick one way to keep it running:
+
+**Docker** (any OS; the scheduler, plus the chat bridge when `HIVE_BRIDGE` and `HIVE_ALLOWED_USERS` are set):
 
 ```bash
-./hive/scripts/install-cron.sh
+./hive/scripts/setup.sh --docker
 ```
 
-| When (local time) | Job |
-|---|---|
-| 02:17 daily | `nightly.sh`: backup, decay, Queen runs `/nightly-maintenance`, standup to chat |
-| 03:23 Mondays | `weekly-security.sh`: full security audit, summary to chat |
-| 08:41 weekdays | `morning-standup.sh`: standup to chat (no model call) |
+The image (`hive/deploy/Dockerfile`) contains Claude Code and the hive's Linux dependencies; your checkout is mounted at `/workspace`, so agents work on your real files. The container trusts `/workspace` itself. It needs `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` in `hive/.env`. It runs as uid 1000: on Linux hosts whose user is not uid 1000, `chown` the checkout or set `user:` in `hive/deploy/docker-compose.yml`.
 
-Remove them with `./hive/scripts/install-cron.sh --remove`. Reports go to `HIVE_NOTIFY_TELEGRAM_CHAT`, `SLACK_WEBHOOK_URL` or `DISCORD_WEBHOOK_URL`.
+**Background services** (systemd user units on Linux, launchd agents on macOS):
 
-GitHub Actions alternative: `.github/workflows/hive-nightly.yml` stays off until you set the repository variable `HIVE_NIGHTLY_ENABLED=true` and the secret `ANTHROPIC_API_KEY`. It keeps the memory database between runs in the Actions cache.
+```bash
+./hive/scripts/setup.sh --service
+```
 
-## 7. Optional: Claude Flow interop
+**Cron** (Linux/macOS crontab):
 
-The native hive needs nothing else. If you also want the [Claude Flow](https://github.com/ruvnet/claude-flow) orchestrator, `hive/scripts/claude-flow.sh` wraps its commands (`init`, `sparc-tdd`, `spawn`, `review-pr`, `status`) and `hive/config/mcp.optional.json` has its MCP server entry. Set `CLAUDE_FLOW_BIN` if you use a specific version, for example `npx claude-flow@alpha`. Claude Flow's flags change between releases; check its docs if a command is rejected.
+```bash
+./hive/scripts/setup.sh --cron
+```
 
-`mcp.optional.json` also has entries for Netlify, Playwright and Postgres MCP servers. Copy what you need into `.mcp.json` and `enabledMcpjsonServers`.
+Remove cron entries with `./hive/scripts/install-cron.sh --remove`.
+
+**GitHub Actions**: `.github/workflows/hive-nightly.yml` stays off until you set the repository variable `HIVE_NIGHTLY_ENABLED=true` and the secret `ANTHROPIC_API_KEY`. It keeps the memory database between runs in the Actions cache.
+
+## 7. Claude Flow and Hivemind
+
+### Claude Flow 3.85.6 (installed by `setup.sh`)
+
+- **MCP server** `claude-flow` in `.mcp.json` (`npx -y claude-flow@3.85.6 mcp start`, about 400 tools including `hive-mind_*` and consensus).
+- **Skill** `.claude/skills/hive-mind-advanced`: when and how to use the native hive and Claude Flow together. Adapted from Claude Flow's MIT skill; only commands checked against 3.85.6 are listed (the upstream skill still documents `sparc tdd`, `pause/resume` and `--queen-type`, which 3.85.6 does not have).
+- **Wrapper** `hive/scripts/claude-flow.sh`: `init`, `spawn`, `spawn-bg`, `review-pr`, `task`, `task-consensus`, `work`, `status`, `consensus`, `memory`, `version`.
+
+The native hive stays the system of record: Claude Flow results are recorded back into `hive-memory`.
+
+### Activeloop Hivemind (installed by `setup.sh`)
+
+The plugin is registered in `.claude/settings.json` (marketplace `activeloopai/hivemind`, plugin `hivemind@hivemind`). It needs a deeplake.ai account: sign in once inside `claude` with `/hivemind:login`. It captures sessions and its "skillify" worker writes mined skills into `.claude/skills/`, alongside the hive's own `/compile-skills` loop.
+
+**Data:** once you sign in, Hivemind uploads full session traces (prompts, tool inputs and outputs) to Deeplake's cloud, readable by everyone in your Deeplake workspace. Set `HIVEMIND_CAPTURE=false` to stop capture, or skip it with `setup.sh --no-hivemind`.
+
+### More MCP servers
+
+`hive/config/mcp.optional.json` has entries for Netlify, Playwright and Postgres. Copy what you need into `.mcp.json` and `enabledMcpjsonServers`.
 
 ## 8. Security notes
 
-- Everything committed to this repository is publicly served by GitHub Pages, including `.claude/` and `hive/`. They contain no secrets by design; keep it that way. `netlify.toml` hides these paths on Netlify.
+- GitHub Pages: `.github/workflows/pages.yml` publishes only the site, leaving out `.claude/`, `hive/`, `CLAUDE.md` and `.mcp.json` (the build fails if any of them leaks). It takes over once you set repository Settings > Pages > Source to **GitHub Actions**; until then Pages serves the whole branch. `netlify.toml` hides the same paths on Netlify. These files hold no secrets either way.
 - The memory database, backups, logs and `hive/.env` are git-ignored, and `.claude/settings.json` denies agents reading them directly.
 - Trace summaries and chat messages pass through a redactor for common token formats; memories do not, so never ask the hive to remember a secret.
 - The bridge is closed by default (`HIVE_ALLOWED_USERS`) and routes every non-allowlisted tool call to you for approval.
@@ -217,4 +267,4 @@ The native hive needs nothing else. If you also want the [Claude Flow](https://g
 cd hive && npm test
 ```
 
-Modules: `db.mjs` (schema), `memory.mjs` (decay and recall), `tasks.mjs`, `consensus.mjs`, `approvals.mjs`, `traces.mjs` (hooks and mining), `report.mjs`, `cli.mjs`, `mcp-server.mjs` (stdio JSON-RPC), `bridge/` (router, Agent SDK runner, adapters), `notify.mjs`.
+Modules: `db.mjs` (schema), `cron.mjs` and `scheduler.mjs`, `doctor.mjs`, `memory.mjs` (decay and recall), `tasks.mjs`, `consensus.mjs`, `approvals.mjs`, `traces.mjs` (hooks and mining), `report.mjs`, `cli.mjs`, `mcp-server.mjs` (stdio JSON-RPC), `bridge/` (router, Agent SDK runner, adapters), `notify.mjs`.

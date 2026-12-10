@@ -11,7 +11,12 @@
   },
   "consensus": {
     "defaultVoters": 4,
-    "lenses": ["correctness", "security", "performance", "maintainability"]
+    "lenses": [
+      "correctness",
+      "security",
+      "performance",
+      "maintainability"
+    ]
   },
   "skills": {
     "minSessions": 3,
@@ -24,5 +29,22 @@
     "permissionMode": "default",
     "approvalTimeoutMinutes": 30,
     "maxReplyChars": 3500
-  }
+  },
+  "schedule": [
+    {
+      "name": "nightly-maintenance",
+      "cron": "17 2 * * *",
+      "run": "hive/scripts/cron/nightly.sh"
+    },
+    {
+      "name": "weekly-security",
+      "cron": "23 3 * * 1",
+      "run": "hive/scripts/cron/weekly-security.sh"
+    },
+    {
+      "name": "morning-standup",
+      "cron": "41 8 * * 1-5",
+      "run": "hive/scripts/cron/morning-standup.sh"
+    }
+  ]
 }

@@ -1,0 +1,5 @@
+# Docker build context is the repo root; the image only needs these files.
+*
+!hive/package.json
+!hive/package-lock.json
+!hive/deploy/entrypoint.sh

@@ -4,6 +4,9 @@
 import { readFileSync } from 'node:fs';
 import { redact } from './redact.mjs';
 import { chunk } from './bridge/router.mjs';
+import { loadEnvFile } from './config.mjs';
+
+loadEnvFile();
 
 const text = redact(process.argv.slice(2).join(' ') || readFileSync(0, 'utf8')).trim();
 if (!text) process.exit(0);

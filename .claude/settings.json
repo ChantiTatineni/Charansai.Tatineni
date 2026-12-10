@@ -20,12 +20,20 @@
       "Read(./hive/.memory/**)"
     ]
   },
-  "enabledMcpjsonServers": ["hive-memory", "github"],
+  "enabledMcpjsonServers": [
+    "hive-memory",
+    "github",
+    "claude-flow"
+  ],
   "hooks": {
     "SessionStart": [
       {
         "hooks": [
-          { "type": "command", "command": "node --no-warnings \"$CLAUDE_PROJECT_DIR/hive/src/cli.mjs\" context --hook", "timeout": 10 }
+          {
+            "type": "command",
+            "command": "node --no-warnings \"$CLAUDE_PROJECT_DIR/hive/src/cli.mjs\" context --hook",
+            "timeout": 10
+          }
         ]
       }
     ],
@@ -33,16 +41,35 @@
       {
         "matcher": "*",
         "hooks": [
-          { "type": "command", "command": "node --no-warnings \"$CLAUDE_PROJECT_DIR/hive/src/cli.mjs\" trace --hook", "timeout": 10 }
+          {
+            "type": "command",
+            "command": "node --no-warnings \"$CLAUDE_PROJECT_DIR/hive/src/cli.mjs\" trace --hook",
+            "timeout": 10
+          }
         ]
       }
     ],
     "SubagentStop": [
       {
         "hooks": [
-          { "type": "command", "command": "node --no-warnings \"$CLAUDE_PROJECT_DIR/hive/src/cli.mjs\" trace --hook", "timeout": 10 }
+          {
+            "type": "command",
+            "command": "node --no-warnings \"$CLAUDE_PROJECT_DIR/hive/src/cli.mjs\" trace --hook",
+            "timeout": 10
+          }
         ]
       }
     ]
+  },
+  "extraKnownMarketplaces": {
+    "hivemind": {
+      "source": {
+        "source": "github",
+        "repo": "activeloopai/hivemind"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "hivemind@hivemind": true
   }
 }

@@ -8,6 +8,6 @@ LOG="$HIVE_LOGS/nightly-$(date +%Y%m%d).log"
   echo "== $(date -u) nightly"
   hive backup
   hive decay
-  claude -p "/nightly-maintenance" --permission-mode dontAsk --allowedTools $HIVE_UNATTENDED_TOOLS
+  claude_run "/nightly-maintenance"
   hive standup | notify
 } >>"$LOG" 2>&1

@@ -129,6 +129,8 @@ Tuning lives in `hive/config/hive.config.json`.
 | `devops-engineer` | CI/CD, deploys (with approval), backups | Config |
 | `consensus-reviewer` | One independent vote | No |
 | `skill-compiler` | Turns repeated workflows into commands | Commands only |
+| `resume-tailor` | ATS-tailors your resume to a job, honestly | Resume files |
+| `ats-reviewer` | Scores the tailored resume like a recruiter and an ATS | No |
 
 All use `model: inherit`. To run a worker on a different model, set `model:` in its frontmatter (`opus`, `sonnet`, `haiku`, or a full model id).
 
@@ -155,6 +157,30 @@ Quick parallel security and QA review for everyday PRs.
 
 ### `/compile-skills` (self-improving loop)
 Every tool call is traced. `hive skills mine` finds tool sequences repeated across at least 3 separate sessions and writes drafts to `.claude/skill-drafts/`. The `skill-compiler` agent rewrites the worthwhile ones into real commands in `.claude/commands/learned/`, which you review like any other change.
+
+### `/tailor-resume <job description>`
+Turns your base resume into a one-page resume aimed at one job. Every bullet stays true; the wording follows the job description's own language.
+
+1. Import your base resume once:
+   - Paste it as plain text into a file.
+   - Run `hive resume import resume.txt`, then check `hive/private/profile.json`. That file is git-ignored and is never published.
+   - Name any client under NDA: `hive resume confidential add "Client Name" --alias "a trailer OEM client"`.
+2. Each new job: `/tailor-resume` followed by the pasted job description. Add any clarifications in the same message, for example "I used Windchill at Prakasa". Clarifications are saved as confirmed facts (`hive resume fact list`) and reused for later jobs.
+3. What happens: `resume-tailor` maps every requirement to a bullet, writes in the job description's own words and rebuilds until `hive resume check` passes. Then `ats-reviewer` scores it 0–10 and sends back fixes, for up to 2 rounds.
+4. Output: a folder under `~/Downloads/NEW jobs/<Company_Role>/` containing:
+   - `jd.txt`, `resume.json`, `.docx`, `.pdf`, `.txt`;
+   - `Tailoring_Report.md` (mapping, resume, gaps, change log).
+
+`hive resume check` blocks delivery when:
+- the PDF runs past one page;
+- a bullet is over 32 words, or has more than one sentence;
+- a role has fewer than 4 or more than 5 bullets;
+- an employer, title or date differs from your profile;
+- a number is not in that role's record or your confirmed facts;
+- a tool is not one you have stated;
+- a confidential client is named.
+
+PDF export needs LibreOffice (`soffice`). Without it you get the DOCX only. Settings (output folder, page and bullet limits, font) are under `resume` in `hive/config/hive.config.json`; `HIVE_RESUME_OUT` and `HIVE_RESUME_PROFILE` override them. The keyword score is a heuristic for ATS keyword matching, not a guarantee about any specific ATS.
 
 ### Human approvals
 Agents call `approval_request` before production deploys, force pushes, data deletion, migrations on shared databases, or credential changes, then wait. You decide from the CLI or from chat:
@@ -257,6 +283,7 @@ The plugin is registered in `.claude/settings.json` (marketplace `activeloopai/h
 ## 8. Security notes
 
 - GitHub Pages: `.github/workflows/pages.yml` publishes only the site, leaving out `.claude/`, `hive/`, `CLAUDE.md` and `.mcp.json` (the build fails if any of them leaks). It takes over once you set repository Settings > Pages > Source to **GitHub Actions**; until then Pages serves the whole branch. `netlify.toml` hides the same paths on Netlify. These files hold no secrets either way.
+- Your resume profile (`hive/private/`) is git-ignored: it holds your contact details, confirmed facts and NDA client names.
 - The memory database, backups, logs and `hive/.env` are git-ignored, and `.claude/settings.json` denies agents reading them directly.
 - Trace summaries and chat messages pass through a redactor for common token formats; memories do not, so never ask the hive to remember a secret.
 - The bridge is closed by default (`HIVE_ALLOWED_USERS`) and routes every non-allowlisted tool call to you for approval.

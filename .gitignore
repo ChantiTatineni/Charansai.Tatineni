@@ -1,6 +1,8 @@
 # Hive mind runtime state (memory database, backups, logs) and secrets
 hive/.memory/
 hive/.env
+# Resume profile: base resume, confirmed facts and NDA client names (private)
+hive/private/
 hive/node_modules/
 .env
 .env.*

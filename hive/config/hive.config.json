@@ -30,6 +30,22 @@
     "approvalTimeoutMinutes": 30,
     "maxReplyChars": 3500
   },
+  "resume": {
+    "$comment": "ATS resume tailoring (/tailor-resume). The profile holds your base resume, confirmed facts and NDA names: it is git-ignored and never published.",
+    "profilePath": "hive/private/profile.json",
+    "outputDir": "~/Downloads/NEW jobs",
+    "maxPages": 1,
+    "rules": {
+      "maxBulletWords": 32,
+      "minBullets": 4,
+      "maxBullets": 5,
+      "maxProjectBullets": 2
+    },
+    "style": {
+      "font": "Times New Roman",
+      "size": 10.5
+    }
+  },
   "schedule": [
     {
       "name": "nightly-maintenance",

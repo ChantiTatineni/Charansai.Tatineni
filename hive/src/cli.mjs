@@ -13,8 +13,9 @@ import { sessionContext, standup } from './report.mjs';
 import { parseArgs } from './args.mjs';
 import { loadConfig, repoPath, dbPath } from './config.mjs';
 import { doctor, formatDoctor } from './doctor.mjs';
+import { resumeCommand, RESUME_HELP } from './resume/cli.mjs';
 
-const HELP = `hive: shared brain for the Claude Code hive mind
+const HELP = () => `hive: shared brain for the Claude Code hive mind
 
 Memory
   hive init                                    create the database
@@ -43,6 +44,8 @@ Approvals (human in the loop)
   hive approval approve|deny <id> [--by NAME]
   hive approval list [--all]
 
+${RESUME_HELP}
+
 Operations
   hive standup [--hours 24]
   hive skills mine [--min-sessions 3] [--write] [--json]
@@ -65,7 +68,7 @@ async function main(argv) {
   const { pos, flags } = parseArgs(rest);
   const hookMode = flags.hook === true;
 
-  if (!cmd || cmd === 'help' || flags.help) return out(HELP);
+  if (!cmd || cmd === 'help' || (flags.help && cmd !== 'resume')) return out(HELP());
 
   // Hooks must never break a Claude Code session: swallow every error there.
   if (hookMode) {
@@ -236,6 +239,9 @@ async function main(argv) {
       if (checks.some((c) => c.status === 'fail')) process.exitCode = 1;
       return;
     }
+
+    case 'resume':
+      return resumeCommand(pos, flags, out);
 
     case 'trace':
       throw new Error('trace is for hooks: hive trace --hook < event.json');

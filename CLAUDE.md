@@ -29,6 +29,7 @@ The Queen (`queen-coordinator`) plans and delegates; workers do one task each an
 | `/sparc-tdd <objective>` | Specification, architecture, failing tests, implementation, review |
 | `/consensus-review <PR or branch>` | Independent reviewers vote; 2f+1 quorum, critical veto at f+1 |
 | `/review-pr <PR>` | Quick security and QA review in parallel |
+| `/tailor-resume <job description>` | ATS-tailor the owner's one-page resume to a job: honest, JD-mirrored, DOCX + PDF + report |
 | `/standup` | Done, in progress, blocked, votes, approvals |
 | `/remember`, `/recall` | Shared memory by hand |
 | `/compile-skills` | Turn repeated workflows into new commands |
@@ -53,5 +54,25 @@ Skill `hive-mind-advanced` covers using Claude Flow 3.85.6 (`claude-flow` MCP se
 ## Requirements backlog
 
 The owner will add requirements and skills here. The Queen reads this section at the start of every `/hive` run and turns new items into objectives.
+
+### R1. ATS resume tailoring (built: `/tailor-resume`, agents `resume-tailor` and `ats-reviewer`, `hive resume ...`)
+
+Taken from the owner's "ATS-optimized resume customization" sessions. These rules bind every resume task.
+
+- **Input and output.** The owner pastes a job description, sometimes with clarifications such as "I used Windchill". Output goes in its own folder under `~/Downloads/NEW jobs/`: a one-page DOCX, a PDF, ATS plain text, and `Tailoring_Report.md` with:
+  - Part A, mapping table;
+  - Part B, tailored resume;
+  - Part C, gap report;
+  - Part D, change log.
+- **100% factual.** Never invent or change companies, titles, dates, degrees, metrics, tools or credentials. Never sacrifice honesty for an ATS keyword match.
+  - The owner's clarifications are true: record them as facts (`hive resume fact add`) and then use them.
+  - `hive resume lint` blocks any number or tool that the profile and facts do not back.
+- **Mirror the JD word for word.** Map JD requirements to resume lines 1:1, copying the JD's verb, object, tool, output, audience, constraint and scale. Use keyword tiers 1, 2 and 3.
+- **Format.** One page. 4–5 bullets per role. Each bullet is one sentence of at most 32 words (1–1.5 lines) in STAR, XYZ or CAR form. Times New Roman, ruled headings, dates right-aligned.
+- **Each role stays true to its own industry.** When a role is clarified, rewrite all of its bullets. Never mix industries: for example, a body-in-white/interiors role must not describe trailers.
+- **Confidential clients are never named.** Their names live only in the git-ignored profile, and the alias is used instead.
+- **Apply fixes; do not list them.** Ask at most 3 questions, and only when blocking.
+- **Rate honestly.** Gaps in experience years cannot be tailored away. Don't add terms the JD doesn't use.
+- **Privacy.** The profile (`hive/private/profile.json`) holds personal contact details. It is git-ignored and must never be committed, pasted into memory or published.
 
 <!-- Add requirements below this line, one per bullet. -->

@@ -7,6 +7,7 @@ import { join, basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Document, Packer, Paragraph, TextRun, ExternalHyperlink, TabStopType, AlignmentType, BorderStyle } from 'docx';
 import { stripMarkup } from './text.mjs';
+import { writeLatex, compileLatex } from './latex.mjs';
 
 export const DEFAULT_STYLE = { font: 'Times New Roman', size: 10.5, headingSize: 11.5, nameSize: 16, marginsPt: { top: 24, bottom: 20, left: 40, right: 40 } };
 const TW = 20; // twips per point
@@ -90,14 +91,19 @@ export function buildDocument(resume, style = {}) {
 export function resumeText(resume) {
   const out = [resume.name, (resume.contact || []).join(' | ')];
   if (resume.summary) out.push('', 'SUMMARY', stripMarkup(resume.summary));
-  if (resume.education?.length) { out.push('', 'EDUCATION'); for (const e of resume.education) out.push(`${e.school}, ${e.location}`, `${e.degree}, ${e.dates}`); }
-  if (resume.experience?.length) {
-    out.push('', 'EXPERIENCE');
-    for (const r of resume.experience) { out.push(`${r.title}, ${r.dates}`, `${r.company}, ${r.location}`); for (const b of r.bullets || []) out.push(`• ${stripMarkup(b)}`); }
+  for (const sec of resume.order || ['education', 'experience', 'projects', 'skills', 'certifications']) {
+    if (sec === 'education' && resume.education?.length) {
+      out.push('', 'EDUCATION');
+      for (const e of resume.education) { out.push(`${e.school}, ${e.location}`, `${e.degree}, ${e.dates}`); for (const n of e.notes || []) out.push(`• ${stripMarkup(n)}`); }
+    }
+    if (sec === 'experience' && resume.experience?.length) {
+      out.push('', 'EXPERIENCE');
+      for (const r of resume.experience) { out.push(`${r.title}, ${r.dates}`, `${r.company}, ${r.location}`); for (const b of r.bullets || []) out.push(`• ${stripMarkup(b)}`); }
+    }
+    if (sec === 'projects' && resume.projects?.length) { out.push('', 'PROJECTS'); for (const p of resume.projects) { out.push(`${p.name}${p.tools ? ` | ${p.tools}` : ''}${p.dates ? `, ${p.dates}` : ''}`); for (const b of p.bullets || []) out.push(`• ${stripMarkup(b)}`); } }
+    if (sec === 'skills' && resume.skills?.length) { out.push('', 'TECHNICAL SKILLS'); for (const [k, v] of resume.skills) out.push(`${k}: ${stripMarkup(v)}`); }
+    if (sec === 'certifications' && resume.certifications?.length) { out.push('', 'CERTIFICATIONS'); for (const c of resume.certifications) out.push(`• ${c}`); }
   }
-  if (resume.projects?.length) { out.push('', 'PROJECTS'); for (const p of resume.projects) { out.push(`${p.name}${p.tools ? ` | ${p.tools}` : ''}`); for (const b of p.bullets || []) out.push(`• ${stripMarkup(b)}`); } }
-  if (resume.skills?.length) { out.push('', 'TECHNICAL SKILLS'); for (const [k, v] of resume.skills) out.push(`${k}: ${stripMarkup(v)}`); }
-  if (resume.certifications?.length) { out.push('', 'CERTIFICATIONS'); for (const c of resume.certifications) out.push(`• ${c}`); }
   return out.join('\n') + '\n';
 }
 
@@ -126,13 +132,18 @@ export function toPdf(docx, outDir) {
   return existsSync(pdf) ? { pdf, pages: pageCount(pdf) } : { pdf: null, reason: 'conversion produced no PDF' };
 }
 
-export async function build(resume, { outDir, base, pdf = true, style } = {}) {
+// format "latex" (the Jake's Resume layout, compiled with pdflatex) or "docx"
+// (Times New Roman, PDF through LibreOffice). Both always write DOCX and TXT.
+export async function build(resume, { outDir, base, pdf = true, style, format = 'docx' } = {}) {
   mkdirSync(outDir, { recursive: true });
   const docx = join(outDir, `${base}.docx`);
   writeFileSync(docx, await Packer.toBuffer(buildDocument(resume, style)));
   const txt = join(outDir, `${base}.txt`);
   writeFileSync(txt, resumeText(resume));
-  const res = { docx, txt };
-  if (pdf) Object.assign(res, toPdf(docx, outDir));
+  const res = { docx, txt, format };
+  if (format === 'latex') {
+    res.tex = writeLatex(resume, outDir, base);
+    if (pdf) Object.assign(res, compileLatex(res.tex, outDir));
+  } else if (pdf) Object.assign(res, toPdf(docx, outDir));
   return res;
 }

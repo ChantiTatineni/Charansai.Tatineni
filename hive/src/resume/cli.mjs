@@ -18,8 +18,8 @@ export const RESUME_HELP = `Resume tailoring (ATS)
   hive resume keywords <jd.txt> [--json]       requirement lines and keyword tiers
   hive resume score <jd.txt> <resume.json> [--md|--json]
   hive resume lint <resume.json> [--json]      length, structure and honesty checks
-  hive resume build <resume.json> [--out DIR] [--name BASE] [--no-pdf]
-  hive resume check <jd.txt> <resume.json> [--out DIR] [--name BASE] [--no-pdf] [--json]
+  hive resume build <resume.json> [--out DIR] [--name BASE] [--format latex|docx] [--no-pdf]
+  hive resume check <jd.txt> <resume.json> [--out DIR] [--name BASE] [--format latex|docx] [--no-pdf] [--json]
                                                lint + build + page count + score; exit 1 on errors`;
 
 export function resumeSettings() {
@@ -31,6 +31,7 @@ export function resumeSettings() {
     maxPages: cfg.maxPages ?? 1,
     rules: cfg.rules || {},
     style: cfg.style || {},
+    format: process.env.HIVE_RESUME_FORMAT || cfg.format || 'docx',
   };
 }
 
@@ -136,14 +137,14 @@ export async function resumeCommand(pos, flags, out) {
       const outDir = flags.out && flags.out !== true ? resolve(String(flags.out)) : dirname(resolve(file));
       const report = {};
       if (sub === 'check') report.lint = lint(resume, { profile: loadProfile(S, false), rules: S.rules });
-      report.files = await build(resume, { outDir, base: baseName(resume, flags, file), pdf: !flags['no-pdf'], style: S.style });
+      report.files = await build(resume, { outDir, base: baseName(resume, flags, file), pdf: !flags['no-pdf'], style: S.style, format: flags.format && flags.format !== true ? String(flags.format) : S.format });
       if (report.files.pages > S.maxPages) (report.lint ||= { errors: [], warnings: [] }).errors.push({ where: 'layout', msg: `${report.files.pages} pages (limit ${S.maxPages})` });
       if (jdFile) report.score = score(readText(jdFile), resume);
       const errors = report.lint?.errors.length || 0;
       if (json) out(report);
       else {
         const f = report.files;
-        const lines = [`DOCX ${f.docx}`, `TXT  ${f.txt}`, f.pdf ? `PDF  ${f.pdf} (${f.pages} page${f.pages === 1 ? '' : 's'})` : `PDF  not built: ${f.reason || 'skipped'}`];
+        const lines = [`DOCX ${f.docx}`, `TXT  ${f.txt}`, ...(f.tex ? [`TEX  ${f.tex}`] : []), f.pdf ? `PDF  ${f.pdf} (${f.pages} page${f.pages === 1 ? '' : 's'})` : `PDF  not built: ${f.reason || 'skipped'}`];
         if (report.lint) lines.push('', formatLint(report.lint));
         if (report.score) lines.push('', scoreText(report.score));
         out(lines.join('\n'));

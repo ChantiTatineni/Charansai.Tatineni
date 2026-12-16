@@ -68,7 +68,11 @@ Taken from the owner's "ATS-optimized resume customization" sessions. These rule
   - The owner's clarifications are true: record them as facts (`hive resume fact add`) and then use them.
   - `hive resume lint` blocks any number or tool that the profile and facts do not back.
 - **Mirror the JD word for word.** Map JD requirements to resume lines 1:1, copying the JD's verb, object, tool, output, audience, constraint and scale. Use keyword tiers 1, 2 and 3.
-- **Format.** One page. 4–5 bullets per role. Each bullet is one sentence of at most 32 words (1–1.5 lines) in STAR, XYZ or CAR form. Times New Roman, ruled headings, dates right-aligned.
+- **Format.** One page, in the owner's chosen "Jake's Resume" LaTeX layout (Computer Modern, small-caps ruled headings, pdflatex).
+  - Sections in order: Education with Relevant Coursework, Experience, Projects, Technical Skills.
+  - 4–5 bullets per role (2–3 for an internship); 3 per project (problem, action, result).
+  - Each bullet is one sentence of at most 32 words in STAR, XYZ or CAR form, with key terms and metrics in bold.
+  - Each skills row fits on one line.
 - **Each role stays true to its own industry.** When a role is clarified, rewrite all of its bullets. Never mix industries: for example, a body-in-white/interiors role must not describe trailers.
 - **Confidential clients are never named.** Their names live only in the git-ignored profile, and the alias is used instead.
 - **Apply fixes; do not list them.** Ask at most 3 questions, and only when blocking.

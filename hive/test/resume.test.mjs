@@ -168,3 +168,21 @@ test('hive resume CLI: import, fact, new, check (exit 1 on a dishonest edit)', {
   assert.match(bad.stdout, /number 400/);
   assert.ok(execFileSync('ls', [job.dir]).toString().includes('Alex_Example_Resume_Peterbuilt_Interiors_Engineer.docx'));
 });
+
+test('LaTeX (Jake layout): escapes specials, bolds markup, compiles to one page when TeX exists', { timeout: 240000 }, async (t) => {
+  const { resumeToLatex, tex, latexEngine } = await import('../src/resume/latex.mjs');
+  assert.equal(tex('GD&T 35% $240 R_1 #2 ±0.5 – x'), 'GD\\&T 35\\% \\$240 R\\_1 \\#2 $\\pm$0.5 -- x');
+  const r = parseResumeText(BASE);
+  r.experience[0].bullets[0] = 'Cut setup time **25%** across 3 plants.';
+  const src = resumeToLatex(r);
+  assert.match(src, /\\resumeSubheading\{Mechanical Design Engineer\}\{Jun 2021 -- Present\}\{Acme Machines Inc\.\}\{St\. Louis, MO\}/);
+  assert.match(src, /\\resumeItem\{Cut setup time \\textbf\{25\\%\} across 3 plants\.\}/);
+  assert.match(src, /\\href\{mailto:alex@example.com\}/);
+  assert.match(src, /\\pdfgentounicode=1/, 'text stays extractable for ATS parsers');
+  assert.doesNotMatch(src, /titlesec|fullpage|marvosym/, 'only packages every TeX install has');
+  if (!latexEngine()) { t.diagnostic('no pdflatex/tectonic: LaTeX compile not exercised'); return; }
+  const dir = mkdtempSync(join(tmpdir(), 'hive-tex-test-'));
+  const res = await build(r, { outDir: dir, base: 'Alex_Resume', format: 'latex' });
+  assert.ok(res.tex && existsSync(res.pdf), res.reason);
+  assert.equal(res.pages, 1);
+});

@@ -180,7 +180,7 @@ Turns your base resume into a one-page resume aimed at one job. Every bullet sta
 - a tool is not one you have stated;
 - a confidential client is named.
 
-PDF export needs LibreOffice (`soffice`). Without it you get the DOCX only. Settings (output folder, page and bullet limits, font) are under `resume` in `hive/config/hive.config.json`; `HIVE_RESUME_OUT` and `HIVE_RESUME_PROFILE` override them. The keyword score is a heuristic for ATS keyword matching, not a guarantee about any specific ATS.
+Layout: by default (`"format": "latex"`) the PDF uses the "Jake's Resume" LaTeX layout. That is Computer Modern type, small-caps ruled headings, bold title with right-aligned dates, italic company line, and a skills table, compiled with `pdflatex` so the text stays machine-readable. Each job folder also gets the `.tex`. If you have no TeX installed (TeX Live, MiKTeX or MacTeX), upload that `.tex` to Overleaf. `--format docx` gives the older Times New Roman layout instead; its PDF needs LibreOffice (`soffice`). Settings (output folder, page and bullet limits, font) are under `resume` in `hive/config/hive.config.json`; `HIVE_RESUME_OUT` and `HIVE_RESUME_PROFILE` override them. The keyword score is a heuristic for ATS keyword matching, not a guarantee about any specific ATS.
 
 ### Human approvals
 Agents call `approval_request` before production deploys, force pushes, data deletion, migrations on shared databases, or credential changes, then wait. You decide from the CLI or from chat:

@@ -3,7 +3,8 @@
 // tailored resume with the base profile and the user-confirmed facts ledger.
 import { LEXICON, words, sentenceCount, containsPhrase, metrics, stripMarkup, tokens, stem } from './text.mjs';
 
-export const DEFAULT_RULES = { maxBulletWords: 32, minBullets: 4, maxBullets: 5, maxProjectBullets: 2 };
+export const DEFAULT_RULES = { maxBulletWords: 32, minBullets: 4, maxBullets: 5, maxProjectBullets: 3, internMinBullets: 2 };
+const INTERN = /\b(intern|internship|co-?op)\b/i;
 const WEAK = /^(responsible for|duties included|worked on|helped|assisted with|tasked with|in charge of)\b/i;
 
 const norm = (s) => stripMarkup(s).toLowerCase().replace(/[–—]/g, '-').replace(/\s+/g, ' ').trim();
@@ -49,7 +50,8 @@ export function lint(resume, { profile = null, rules = {} } = {}) {
   (resume.experience || []).forEach((role, i) => {
     const id = `E${i + 1}`;
     const bl = role.bullets || [];
-    if (bl.length < R.minBullets || bl.length > R.maxBullets) err(id, `${bl.length} bullets (want ${R.minBullets}-${R.maxBullets})`);
+    const min = INTERN.test(role.title || '') ? R.internMinBullets : R.minBullets;
+    if (bl.length < min || bl.length > R.maxBullets) err(id, `${bl.length} bullets (want ${min}-${R.maxBullets})`);
     const verbs = new Map();
     bl.forEach((b, j) => {
       checkBullet(`${id}B${j + 1}`, b);

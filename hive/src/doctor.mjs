@@ -8,6 +8,7 @@ import { openDb } from './db.mjs';
 import { nextRun } from './cron.mjs';
 import { resumeSettings } from './resume/cli.mjs';
 import { sofficeBin } from './resume/render.mjs';
+import { latexEngine } from './resume/latex.mjs';
 
 const OK = 'ok'; const WARN = 'warn'; const FAIL = 'fail';
 
@@ -83,8 +84,14 @@ export function doctor() {
   const prof = readJson(rs.profilePath);
   add('Resume profile', prof ? OK : WARN, prof ? `${rs.profilePath} (${prof.experience?.length || 0} roles, ${prof.facts?.length || 0} facts)` : 'not imported',
     'node --no-warnings hive/src/cli.mjs resume import <your-resume.txt>');
-  add('Resume PDF export', sofficeBin() ? OK : WARN, sofficeBin() ? `LibreOffice; output to ${rs.outputDir}` : 'LibreOffice missing: /tailor-resume makes DOCX only',
-    'install LibreOffice (apt install libreoffice-writer, brew install --cask libreoffice)');
+  if (rs.format === 'latex') {
+    const eng = latexEngine();
+    add('Resume PDF export', eng ? OK : WARN, eng ? `${eng} (LaTeX layout); output to ${rs.outputDir}` : 'no pdflatex: /tailor-resume writes .tex for Overleaf instead of a PDF',
+      'install TeX Live (apt install texlive-latex-recommended texlive-latex-extra), MacTeX or MiKTeX');
+  } else {
+    add('Resume PDF export', sofficeBin() ? OK : WARN, sofficeBin() ? `LibreOffice; output to ${rs.outputDir}` : 'LibreOffice missing: /tailor-resume makes DOCX only',
+      'install LibreOffice (apt install libreoffice-writer, brew install --cask libreoffice)');
+  }
   return checks;
 }
 

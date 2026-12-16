@@ -94,7 +94,10 @@ export function resumeLines(resume) {
     (p.bullets || []).forEach((b, j) => lines.push({ id: `P${i + 1}B${j + 1}`, text: b }));
   });
   (resume.skills || []).forEach(([k, v], i) => lines.push({ id: `SK${i + 1}`, text: `${k}: ${v}` }));
-  (resume.education || []).forEach((e, i) => lines.push({ id: `ED${i + 1}`, text: `${e.degree} ${e.school}` }));
+  (resume.education || []).forEach((e, i) => {
+    lines.push({ id: `ED${i + 1}`, text: `${e.degree} ${e.school}` });
+    (e.notes || []).forEach((n, j) => lines.push({ id: `ED${i + 1}N${j + 1}`, text: n }));
+  });
   (resume.certifications || []).forEach((c, i) => lines.push({ id: `CE${i + 1}`, text: c }));
   return lines;
 }
